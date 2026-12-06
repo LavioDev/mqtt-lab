@@ -17,7 +17,7 @@
 ## Bước xác nhận còn lại
 
 1. Điền `.env.firmware`; đặt `MQTT_HOST` và `BROKER_BIND_IP` bằng IP LAN của máy Docker; dùng đúng credential sensor trong `.env`.
-2. Chạy `python3 scripts/generate_firmware_config.py`, compile/upload sketch bằng Arduino IDE với ESP32 board support và ArduinoMqttClient.
+2. Trên Windows chạy `.\lab.ps1 init` rồi `.\lab.ps1 firmware-config`; compile/upload sketch bằng Arduino IDE với ESP32 board support và ArduinoMqttClient.
 3. Chạy broker bằng override firmware, mở Serial Monitor ở 115200 baud và xác nhận `MQTT_CONNECTED` cùng `PUBLISH_ACKED`.
 4. Bắt PCAP và đối chiếu QoS 1/PUBACK cùng log subscriber.
 

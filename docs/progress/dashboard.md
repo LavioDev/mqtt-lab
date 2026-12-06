@@ -1,5 +1,7 @@
 # MQTT realtime dashboard — nhật ký triển khai
 
+> Nhật ký kiểm chứng Linux/WSL trước khi chuyển setup sang Windows. Các lệnh `run.sh`, PID và trạng thái runtime bên dưới là dữ liệu lịch sử. Setup hiện tại dùng `.\lab.ps1` trong PowerShell; xem [README](../../README.md).
+
 ## Trạng thái
 
 - **Hoàn thành triển khai và kiểm chứng integration.** Dashboard chạy tại `http://localhost:8081` trong môi trường hiện tại.

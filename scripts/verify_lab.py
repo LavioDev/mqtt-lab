@@ -25,7 +25,7 @@ def run(argv: list[str], env: dict[str, str], *, check: bool = True, timeout: in
 
 def main() -> None:
     if not (ROOT / ".env").is_file() or not (ROOT / "config/mosquitto/auth/passwords").is_file():
-        raise RuntimeError("Run ./lab.sh init first")
+        raise RuntimeError("Run .\\lab.ps1 init (Windows) or ./lab.sh init (Linux) first")
     env = os.environ.copy()
     env.update(RUN_ID=f"VERIFY-{secrets.token_hex(3)}")
     compose = compose_argv(project=f"mqtt-lab-{env['RUN_ID'].lower()}")

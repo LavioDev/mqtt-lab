@@ -18,7 +18,7 @@ Container trong mạng `lab` dùng hostname `broker:1883`. Khi cần ESP32 kết
 
 ## 2. Khởi tạo và bật broker
 
-1. `./run.sh` gọi `scripts/init_lab.py` để tạo/đồng bộ credential lab, sinh password file Mosquitto đã băm và ACL runtime.
+1. `.\lab.ps1 init` gọi `scripts/init_lab.py` trong container tools để tạo/đồng bộ credential lab, sinh password file Mosquitto đã băm và ACL runtime. Host dùng PowerShell trên Windows.
 2. `scripts/verify_lab.py` kiểm tra tài khoản hợp lệ, anonymous, password sai và hành vi publish ngoài quyền. Khi xác minh ACL deny, broker log là bằng chứng chính; MQTT 3.1.1 không phải lúc nào cũng thể hiện quyền ACL bị từ chối bằng một mã SUBACK rõ ràng.
 3. Runner E00 dùng Compose project riêng, bật broker trên IP LAN lấy từ `.env.firmware`, rồi chạy probe client để kiểm tra broker sẵn sàng.
 4. Mosquitto nạp `config/mosquitto/mosquitto.conf`, password file và ACL. Anonymous access bị tắt. Sensor chỉ có quyền ghi topic telemetry; subscriber được đọc telemetry; monitor được đọc `factory/#` và `$SYS/broker/#`.
@@ -27,8 +27,8 @@ Nếu chỉ chạy `docker compose up -d broker` với `compose.yaml`, mạng br
 
 ### Hai lệnh chạy thường dùng
 
-- **Baseline E00:** điền `.env` và `.env.firmware`, tạo firmware header bằng `python3 scripts/generate_firmware_config.py`, nạp firmware lên ESP32, rồi chạy `./run.sh`. Lệnh này khởi tạo/kiểm tra lab và chạy capture E00; dashboard không nằm trong Compose project E00.
-- **Dashboard + kết nối ESP32:** chạy `./run.sh dashboard --firmware`. Script khởi tạo auth/ACL, kiểm tra Compose, rồi recreate broker cùng dashboard/proxy để Mosquitto nạp cấu hình mới. ESP32 đang bật sẽ cần kết nối lại. Dashboard mở tại `http://localhost:8081` mặc định.
+- **Baseline E00:** chạy `.\lab.ps1 init`, điền `.env.firmware`, chạy lại `init` để cập nhật cert rồi tạo header bằng `.\lab.ps1 firmware-config`. Nạp firmware bằng Arduino IDE trên Windows rồi chạy `.\lab.ps1 baseline`. Lệnh này khởi tạo/kiểm tra lab và chạy capture E00; dashboard không nằm trong Compose project E00.
+- **Dashboard + kết nối ESP32:** chạy `.\lab.ps1 dashboard --firmware`. Script khởi tạo auth/ACL, kiểm tra Compose, rồi recreate broker cùng dashboard/proxy để Mosquitto nạp cấu hình mới. ESP32 đang bật sẽ cần kết nối lại. Dashboard mở tại `http://localhost:8081` mặc định.
 
 Trong cả hai chế độ, `MQTT_USERNAME`/`MQTT_PASSWORD` sinh vào firmware phải khớp với `SENSOR_USERNAME`/`SENSOR_PASSWORD` trong `.env`. Không commit `.env`, `.env.firmware` hoặc `firmware_config.h` đã sinh.
 
@@ -78,12 +78,12 @@ Mosquitto phát `$SYS/broker/#` định kỳ (cấu hình `sys_interval 5`). Das
 
 ## 6. Capture E00 và artifact
 
-`./run.sh` chạy `scripts/run_baseline.py`. Runner tạo `run_id` duy nhất, tạo thư mục artifact, build subscriber/capture, bật broker, kiểm tra kết nối, rồi chạy hai observer:
+`.\lab.ps1 baseline` chạy `scripts/run_baseline.py` trong Docker Desktop. Runner tạo `run_id` duy nhất, tạo thư mục artifact, build subscriber/capture, bật broker, kiểm tra kết nối, rồi chạy hai observer:
 
 - **tcpdump** dùng `network_mode: service:broker`, tức cùng network namespace với broker, và ghi TCP port 1883 vào `baseline.pcap`.
 - **subscriber** chờ MQTT telemetry và ghi event log.
 
-Khi terminal báo `Capture ready`, bật hoặc reset ESP32. Runner chờ tối đa 120 giây để subscriber nhận đủ 60 bản tin. Cuối run, runner dừng capture/subscriber, lưu broker/capture/subscriber logs, `subscriber.jsonl`, `manifest.json`, kích thước PCAP và trạng thái run, rồi dọn Compose project riêng. `./run.sh` tiếp tục gọi `scripts/analyze_pcap.py`, tạo `packet-index.json` với frame đầu tiên và số lượng các loại MQTT control packet.
+Khi terminal báo `Capture ready`, bật hoặc reset ESP32. Runner chờ tối đa 120 giây để subscriber nhận đủ 60 bản tin. Cuối run, runner dừng capture/subscriber, lưu broker/capture/subscriber logs, `subscriber.jsonl`, `manifest.json`, kích thước PCAP và trạng thái run, rồi dọn Compose project riêng. Launcher tiếp tục gọi `scripts/analyze_pcap.py`, tạo `packet-index.json` với frame đầu tiên và số lượng các loại MQTT control packet.
 
 Artifact nằm tại `data/raw/<run_id>/`. PCAP và log là dữ liệu thô, bị loại khỏi Git; rà soát trước khi chia sẻ vì PCAP plaintext có thể chứa credential, topic và payload.
 

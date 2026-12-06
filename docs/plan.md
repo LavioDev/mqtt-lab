@@ -99,7 +99,7 @@ Tuyệt đối không tuyên bố network-only phát hiện được truy cập 
 
 | Vai trò | Công nghệ | Ghi chú |
 |---|---|---|
-| Triển khai | Docker Compose + Linux/WSL2 | Cố định image tag/digest để tái lập |
+| Triển khai | Windows PowerShell + Docker Desktop (Linux containers, backend WSL 2) | Cố định image tag/digest để tái lập |
 | MQTT Broker | Eclipse Mosquitto 2.1.x | Cấu hình tường minh cho authentication, ACL và TLS; ưu tiên plugin theo tài liệu 2.1 |
 | MQTT Client | Python + paho-mqtt | Giả lập nhiều profile, phát sinh traffic có nhãn |
 | Packet capture | tcpdump | Lưu từng PCAP độc lập theo `run_id` |

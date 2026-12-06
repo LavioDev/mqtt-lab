@@ -1,6 +1,6 @@
 # Phân tích MQTT plaintext — Phase 1
 
-Nguồn chứng cứ lịch sử là PCAP E00 tại `data/raw/<run_id>/baseline.pcap`. Chạy `python3 scripts/analyze_pcap.py <run_id>` để tạo `packet-index.json`; mục `first_frames` ghi số frame thực tế. Bảng dưới đây lấy từ run **E00-R02** đã kiểm chứng trước khi gỡ simulator: 60 bản tin tổng hợp được gửi và nhận, PCAP 55.112 byte. Baseline mới nhận telemetry thật từ ESP32.
+Nguồn chứng cứ lịch sử là PCAP E00 tại `data/raw/<run_id>/baseline.pcap`. Trên Windows chạy `.\lab.ps1 analyze <run-id>` để tạo `packet-index.json`; mục `first_frames` ghi số frame thực tế. Bảng dưới đây lấy từ run **E00-R02** đã kiểm chứng trước khi gỡ simulator: 60 bản tin tổng hợp được gửi và nhận, PCAP 55.112 byte. Baseline mới nhận telemetry thật từ ESP32.
 
 | Packet | Frame E00-R02 | Filter Wireshark | Quan sát được |
 |---|---:|---|---|

@@ -1,6 +1,6 @@
 # Phase 1 — Nhật ký triển khai
 
-> Cập nhật sau đó: simulator sensor đã được gỡ để chuyển sang ESP32. Các E00-R02/R03 bên dưới là kết quả lịch sử; E00 mới chạy bằng `./run.sh` và cần ESP32 thật cùng `.env.firmware` đã cấu hình. `lab_clients/` chỉ chứa subscriber ghi nhận và test client auth/ACL, không tự phát telemetry baseline.
+> Cập nhật sau đó: simulator sensor đã được gỡ để chuyển sang ESP32. Các E00-R02/R03 và môi trường Linux/WSL bên dưới là kết quả lịch sử; trên Windows, E00 mới chạy bằng `.\lab.ps1 baseline` và cần ESP32 thật cùng `.env.firmware` đã cấu hình. `lab_clients/` chỉ chứa subscriber ghi nhận và test client auth/ACL, không tự phát telemetry baseline. Setup hiện tại xem [README](../../README.md).
 
 ## Trạng thái
 

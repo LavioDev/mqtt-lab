@@ -1,4 +1,4 @@
-# Entry point for the Docker-only workflow. Use ./lab.sh or .\lab.ps1 rather than calling this directly.
+# Entry point for the Docker-only workflow. On Windows use .\lab.ps1 (or .\lab.cmd).
 name: mqtt-lab-tools
 
 services:
@@ -9,7 +9,7 @@ services:
     image: mqtt-lab-tools:phase1
     # The repo is mounted at its own host path so nested `docker compose` finds build contexts
     # (client side) and the host daemon resolves bind mounts (daemon side) with the same path.
-    working_dir: ${HOST_PROJECT_DIR:?Use ./lab.sh or .\lab.ps1}
+    working_dir: ${HOST_PROJECT_DIR:?Use .\lab.ps1 on Windows or ./lab.sh on Linux}
     entrypoint: ["python"]
     environment:
       DASHBOARD_PORT: ${DASHBOARD_PORT:-8081}

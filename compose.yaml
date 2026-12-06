@@ -96,7 +96,7 @@ services:
       MQTT_TLS_PORT: "8883"
       MQTT_TLS_CA: /certs/ca.crt
       MQTT_USERNAME: ${MONITOR_USERNAME:-monitor}
-      MQTT_PASSWORD: ${MONITOR_PASSWORD:?Run ./lab.sh init (or .\lab.ps1 init) first}
+      MQTT_PASSWORD: ${MONITOR_PASSWORD:?Run .\lab.ps1 init first}
     volumes:
       - ./config/mosquitto/certs/ca.crt:/certs/ca.crt:ro
     networks:
