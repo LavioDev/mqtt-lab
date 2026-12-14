@@ -38,6 +38,10 @@ const loaded = ref(false)
 const autoScroll = ref(true)
 const topicFilter = ref('')
 const selectedMessage = ref<Message | null>(null)
+type Key = 'temperature_c' | 'vibration_mm_s'
+const limits = ref<Record<Key, number | null>>(JSON.parse(localStorage.getItem('limits') ?? 'null') ?? { temperature_c: null, vibration_mm_s: null })
+const draft = ref<Record<Key, string>>({ temperature_c: '', vibration_mm_s: '' })
+const showLimits = ref(false)
 const eventSource = ref<EventSource | null>(null)
 const tableBody = ref<HTMLElement | null>(null)
 
@@ -145,25 +149,42 @@ function payloadDetail(message: Message) {
   if (message.payload.kind !== 'json') return message.payload.value
   try { return JSON.stringify(JSON.parse(message.payload.value), null, 2) } catch { return message.payload.value }
 }
-function chartPath(key: 'temperature_c' | 'vibration_mm_s') {
+function range(key: Key) {
+  const values = state.value.telemetry.map((point) => point[key])
+  const limit = limits.value[key]
+  if (limit !== null) values.push(limit) // keep the red line inside the chart
+  return { min: Math.min(...values), max: Math.max(...values) }
+}
+function yOf(key: Key, value: number) {
+  const { min, max } = range(key)
+  return 150 - ((value - min) / (max - min || 1)) * 122
+}
+function chartPath(key: Key) {
   const points = state.value.telemetry
-  if (!points.length) return ''
-  const values = points.map((point) => point[key])
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-  return values.map((value, index) => {
+  return points.map((point, index) => {
     const x = points.length === 1 ? 350 : 16 + (index / (points.length - 1)) * 668
-    const y = 150 - ((value - min) / span) * 122
-    return `${index ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`
+    return `${index ? 'L' : 'M'}${x.toFixed(1)},${yOf(key, point[key]).toFixed(1)}`
   }).join(' ')
 }
-function chartLabels(key: 'temperature_c' | 'vibration_mm_s') {
-  const values = state.value.telemetry.map((point) => point[key])
-  if (!values.length) return ['—', '—', '—']
-  const min = Math.min(...values)
-  const max = Math.max(...values)
+function chartLabels(key: Key) {
+  if (!state.value.telemetry.length) return ['—', '—', '—']
+  const { min, max } = range(key)
   return [max, (max + min) / 2, min].map((value) => value.toFixed(1))
+}
+function exceeds(message: Message) {
+  const t = message.telemetry
+  return !!t && ((limits.value.temperature_c !== null && t.temperature_c > limits.value.temperature_c) ||
+    (limits.value.vibration_mm_s !== null && t.vibration_mm_s > limits.value.vibration_mm_s))
+}
+function openLimits() {
+  draft.value = { temperature_c: limits.value.temperature_c?.toString() ?? '', vibration_mm_s: limits.value.vibration_mm_s?.toString() ?? '' }
+  showLimits.value = true
+}
+function saveLimits() {
+  const parse = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+  limits.value = { temperature_c: parse(draft.value.temperature_c), vibration_mm_s: parse(draft.value.vibration_mm_s) }
+  localStorage.setItem('limits', JSON.stringify(limits.value))
+  showLimits.value = false
 }
 function chartLast(key: 'temperature_c' | 'vibration_mm_s') {
   if (!latestTelemetry.value) return '—'
@@ -231,10 +252,11 @@ onUnmounted(() => eventSource.value?.close())
           <svg viewBox="0 0 700 170" preserveAspectRatio="none" role="img" aria-label="Biểu đồ nhiệt độ theo thời gian">
             <defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--teal)" stop-opacity=".18"/><stop offset="100%" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>
             <path class="grid-line" d="M0 28H700 M0 89H700 M0 150H700"/>
+            <line v-if="limits.temperature_c !== null && state.telemetry.length" class="limit-line" x1="0" x2="700" :y1="yOf('temperature_c', limits.temperature_c)" :y2="yOf('temperature_c', limits.temperature_c)"/>
             <path v-if="state.telemetry.length > 1" :d="`${chartPath('temperature_c')} L684,150 L16,150 Z`" fill="url(#tempFill)"/>
             <path v-if="state.telemetry.length > 1" class="chart-line temp-line" :d="chartPath('temperature_c')"/>
             <text v-if="!state.telemetry.length" x="350" y="92" text-anchor="middle" class="empty-chart">Đang chờ telemetry từ ESP32</text>
-            <circle v-if="latestTelemetry && state.telemetry.length > 1" cx="684" :cy="150 - ((latestTelemetry.temperature_c - Math.min(...state.telemetry.map(p => p.temperature_c))) / (Math.max(...state.telemetry.map(p => p.temperature_c)) - Math.min(...state.telemetry.map(p => p.temperature_c)) || 1)) * 122" r="4" class="chart-point temp-point"/>
+            <circle v-if="latestTelemetry && state.telemetry.length > 1" cx="684" :cy="yOf('temperature_c', latestTelemetry.temperature_c)" r="4" class="chart-point temp-point"/>
           </svg>
         </div>
         <div class="chart-axis"><span>{{ state.telemetry.length ? formatTime(state.telemetry[0].received_at) : '—' }}</span><span>{{ state.telemetry.length }} điểm · {{ formatTime(latestTelemetry?.received_at) }}</span></div>
@@ -249,10 +271,11 @@ onUnmounted(() => eventSource.value?.close())
           <svg viewBox="0 0 700 170" preserveAspectRatio="none" role="img" aria-label="Biểu đồ rung động theo thời gian">
             <defs><linearGradient id="vibFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--violet)" stop-opacity=".18"/><stop offset="100%" stop-color="var(--violet)" stop-opacity="0"/></linearGradient></defs>
             <path class="grid-line" d="M0 28H700 M0 89H700 M0 150H700"/>
+            <line v-if="limits.vibration_mm_s !== null && state.telemetry.length" class="limit-line" x1="0" x2="700" :y1="yOf('vibration_mm_s', limits.vibration_mm_s)" :y2="yOf('vibration_mm_s', limits.vibration_mm_s)"/>
             <path v-if="state.telemetry.length > 1" :d="`${chartPath('vibration_mm_s')} L684,150 L16,150 Z`" fill="url(#vibFill)"/>
             <path v-if="state.telemetry.length > 1" class="chart-line vib-line" :d="chartPath('vibration_mm_s')"/>
             <text v-if="!state.telemetry.length" x="350" y="92" text-anchor="middle" class="empty-chart">Đang chờ telemetry từ ESP32</text>
-            <circle v-if="latestTelemetry && state.telemetry.length > 1" cx="684" :cy="150 - ((latestTelemetry.vibration_mm_s - Math.min(...state.telemetry.map(p => p.vibration_mm_s))) / (Math.max(...state.telemetry.map(p => p.vibration_mm_s)) - Math.min(...state.telemetry.map(p => p.vibration_mm_s)) || 1)) * 122" r="4" class="chart-point vib-point"/>
+            <circle v-if="latestTelemetry && state.telemetry.length > 1" cx="684" :cy="yOf('vibration_mm_s', latestTelemetry.vibration_mm_s)" r="4" class="chart-point vib-point"/>
           </svg>
         </div>
         <div class="chart-axis"><span>{{ state.telemetry.length ? formatTime(state.telemetry[0].received_at) : '—' }}</span><span>{{ state.telemetry.length }} điểm · {{ formatTime(latestTelemetry?.received_at) }}</span></div>
@@ -267,6 +290,7 @@ onUnmounted(() => eventSource.value?.close())
         </div>
         <div class="traffic-controls">
           <label class="filter-box"><span>⌕</span><input v-model="topicFilter" type="search" placeholder="Lọc theo topic…" aria-label="Lọc bản tin theo topic" /></label>
+          <button type="button" class="limit-button" @click="openLimits">⚠ Đặt ngưỡng</button>
           <label class="scroll-toggle"><input v-model="autoScroll" type="checkbox"/><span class="toggle-track"></span><span>Tự cuộn</span></label>
         </div>
       </div>
@@ -274,7 +298,7 @@ onUnmounted(() => eventSource.value?.close())
         <table>
           <thead><tr><th>THỜI GIAN</th><th>LOẠI GÓI</th><th>TOPIC</th><th>QOS</th><th>RETAINED</th><th>PAYLOAD</th><th></th></tr></thead>
           <tbody v-if="filteredMessages.length">
-            <tr v-for="message in filteredMessages" :key="message.id" @click="selectedMessage = message" tabindex="0" @keydown.enter="selectedMessage = message">
+            <tr v-for="message in filteredMessages" :key="message.id" :class="{ over: exceeds(message) }" @click="selectedMessage = message" tabindex="0" @keydown.enter="selectedMessage = message">
               <td class="time-cell">{{ formatTime(message.received_at) }}</td>
               <td><span class="packet-chip">{{ message.packet_type }}</span></td>
               <td><code class="topic-chip">{{ message.topic }}</code></td>
@@ -295,6 +319,15 @@ onUnmounted(() => eventSource.value?.close())
     </section>
 
     <footer><span>MQTT LAB <b>·</b> LIVE MONITOR</span><span>Broker statistics refresh theo chu kỳ Mosquitto</span></footer>
+
+    <div v-if="showLimits" class="modal-backdrop" @click.self="showLimits = false" @keydown.esc="showLimits = false">
+      <form class="detail-modal limit-modal" role="dialog" aria-modal="true" aria-label="Đặt ngưỡng cảnh báo" @submit.prevent="saveLimits">
+        <div class="modal-head"><div><div class="panel-kicker">CẢNH BÁO</div><h2>Đặt ngưỡng</h2></div><button type="button" class="close-button" @click="showLimits = false" aria-label="Đóng">×</button></div>
+        <label>Nhiệt độ tối đa (°C)<input v-model="draft.temperature_c" type="number" step="any" placeholder="Để trống = tắt" autofocus /></label>
+        <label>Rung động tối đa (mm/s)<input v-model="draft.vibration_mm_s" type="number" step="any" placeholder="Để trống = tắt" /></label>
+        <button type="submit" class="limit-button">Lưu</button>
+      </form>
+    </div>
 
     <div v-if="selectedMessage" class="modal-backdrop" @click.self="selectedMessage = null" @keydown.esc="selectedMessage = null">
       <section class="detail-modal" role="dialog" aria-modal="true" aria-label="Chi tiết bản tin">
